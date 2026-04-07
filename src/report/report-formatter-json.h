@@ -50,6 +50,7 @@ private:
 	string escape_string(const char *str);
 	bool first_section;
 	bool in_section;
+	bool section_empty;
 };
 
 #endif /* _REPORT_FORMATTER_JSON_H_ */
