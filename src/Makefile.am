@@ -99,6 +99,8 @@ powertop_SOURCES = \
 	report/report-formatter-csv.h \
 	report/report-formatter-html.cpp \
 	report/report-formatter-html.h \
+	report/report-formatter-json.cpp \
+	report/report-formatter-json.h \
 	report/report-formatter.h \
 	report/report-maker.cpp \
 	report/report-maker.h \

@@ -91,6 +91,7 @@ static const struct option long_options[] =
 	{"debug",	no_argument,		&debug_learning, OPT_DEBUG},
 	{"extech",	optional_argument,	NULL,		 OPT_EXTECH},
 	{"html",	optional_argument,	NULL,		 'r'},
+	{"json",	optional_argument,	NULL,		 'J'},
 	{"iteration",	optional_argument,	NULL,		 'i'},
 	{"quiet",	no_argument,		NULL,		 'q'},
 	{"sample",	optional_argument,	NULL,		 's'},
@@ -130,6 +131,7 @@ static void print_usage()
 	printf("     --debug\t\t %s\n", _("run in \"debug\" mode"));
 	printf("     --extech%s\t %s\n", _("[=devnode]"), _("uses an Extech Power Analyzer for measurements"));
 	printf(" -r, --html%s\t %s\n", _("[=filename]"), _("generate a html report"));
+	printf(" -J, --json%s\t %s\n", _("[=filename]"), _("generate a json report"));
 	printf(" -i, --iteration%s\n", _("[=iterations] number of times to run each test"));
 	printf(" -q, --quiet\t\t %s\n", _("suppress stderr output"));
 	printf(" -s, --sample%s\t %s\n", _("[=seconds]"), _("interval for power consumption measurement"));
@@ -447,9 +449,10 @@ int main(int argc, char **argv)
 	bindtextdomain (PACKAGE, LOCALEDIR);
 	textdomain (PACKAGE);
 #endif
+	reporttype = REPORT_OFF;
 	ui_notify_user = ui_notify_user_ncurses;
 	while (1) { /* parse commandline options */
-		c = getopt_long(argc, argv, "cC::r::i:qt:w:Vh", long_options, &option_index);
+		c = getopt_long(argc, argv, "cC::r::J::i:qt:w:Vh", long_options, &option_index);
 		/* Detect the end of the options. */
 		if (c == -1)
 			break;
@@ -487,6 +490,15 @@ int main(int argc, char **argv)
 			if (!strlen(filename))
 			{
 				fprintf(stderr, _("Invalid HTML filename\n"));
+				exit(1);
+			}
+			break;
+		case 'J':		/* json report */
+			reporttype = REPORT_JSON;
+			snprintf(filename, sizeof(filename), "%s", optarg ? optarg : "powertop.json");
+			if (!strlen(filename))
+			{
+				fprintf(stderr, _("Invalid JSON filename\n"));
 				exit(1);
 			}
 			break;
