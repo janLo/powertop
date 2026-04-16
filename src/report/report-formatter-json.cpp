@@ -23,26 +23,59 @@
  * 2026.04 */
 #include <stdio.h>
 #include <assert.h>
-#include <stdarg.h>
+
+#include <string>
+#include <vector>
 
 #include "report-formatter-json.h"
 #include "report-data-html.h"
 
+
+
 report_formatter_json::report_formatter_json()
 {
-	first_section = true;
-	in_section = false;
-	section_empty = true;
-	add_exact("{\n  \"powertop_report\": [\n");
 }
 
 void report_formatter_json::finish_report()
 {
-	if (in_section) {
-		add_exact("\n    }");
-		in_section = false;
+	stringstream ss;
+
+	ss << "{\n  \"powertop_report\": [\n";
+	int section_cnt = 0;
+	for (auto &section : sections) {
+		if (section_cnt++ > 0) {
+			ss << ",\n";
+		}
+		ss << "  {\n";
+		ss << "    \"title\": \"" << section.title << "\"";
+		if (!section.summaries.empty()) {
+			ss << ",\n    \"summaries\": [\n";
+			int i = 0;
+			for (auto &summary : section.summaries) {
+				if (i > 0) {
+					ss << ",\n";
+				}
+				ss << summary;
+				i++;
+			}
+			ss << "\n    ]";
+		}
+		if (!section.tables.empty()) {
+			ss << ",\n    \"tables\": [\n";
+			int i = 0;
+			for (auto &table : section.tables) {
+				if (i > 0) {
+					ss << ",\n";
+				}
+				ss << table;
+				i++;
+			}
+			ss << "\n    ]";
+		}
+		ss << "\n  }";
 	}
-	add_exact("\n  ]\n}\n");
+	ss << "]\n}\n";
+	add_exact(ss.str().c_str());
 }
 
 string report_formatter_json::escape_string(const char *str)
@@ -86,41 +119,18 @@ void report_formatter_json::add_logo()
 
 void report_formatter_json::add_div(struct tag_attr * div_attr)
 {
-	if (in_section) {
-		add_exact("\n    },");
-		in_section = false;
-	} else if (!first_section) {
-		add_exact(",");
-	}
-
-	add_exact("\n    {\n");
-	if (div_attr && div_attr->css_id) {
-		addf_exact("      \"id\": \"%s\"", div_attr->css_id);
-		section_empty = false;
-	} else {
-		add_exact("      \"id\": \"\"");
-		section_empty = false;
-	}
-	first_section = false;
-	in_section = true;
+	sections.emplace_back();
 }
 
 void report_formatter_json::end_div()
 {
-	if (in_section) {
-		add_exact("\n    }");
-		in_section = false;
-	}
 }
 
 void report_formatter_json::add_title(struct tag_attr *title_att, const char *title)
 {
-	if (!in_section)
-		add_div(NULL);
-	if (!section_empty)
-		add_exact(",\n");
-	addf_exact("      \"title\": \"%s\"", escape_string(title).c_str());
-	section_empty = false;
+	json_section &section = sections.back();
+
+	section.title = escape_string(title);
 }
 
 void report_formatter_json::add_navigation()
@@ -129,43 +139,46 @@ void report_formatter_json::add_navigation()
 
 void report_formatter_json::add_summary_list(string *list, int size)
 {
-	int i;
-	if (!in_section)
-		add_div(NULL);
-	if (!section_empty)
-		add_exact(",\n");
-	add_exact("      \"summary\": {\n");
-	for (i = 0; i < size - 1; i += 2) {
-		addf_exact("        \"%s\": \"%s\"", escape_string(list[i].c_str()).c_str(), escape_string(list[i+1].c_str()).c_str());
-		if (i < size - 3)
-			add_exact(",\n");
+	json_section &section = sections.back();
+	stringstream ss;
+
+	ss << "      {\n";
+	for (int i = 0; i < size - 1; i += 2) {
+		if (i > 0) {
+			ss << ",\n";
+		}
+		ss << "        \"" << escape_string(list[i].c_str()) << "\": \"" << escape_string(list[i + 1].c_str()) << "\"";;
 	}
-	add_exact("\n      }");
-	section_empty = false;
+	ss << "\n      }";
+
+	section.summaries.emplace_back(ss.str());
 }
 
 void report_formatter_json::add_table(string *system_data, struct table_attributes* tb_attr)
 {
-	int i, j;
-	if (!in_section)
-		add_div(NULL);
-	if (!section_empty)
-		add_exact(",\n");
-	add_exact("      \"table\": [\n");
-	for (i = 0; i < tb_attr->rows; i++) {
-		add_exact("        [");
-		for (j = 0; j < tb_attr->cols; j++) {
+	json_section &section = sections.back();
+	stringstream ss;
+
+	ss << "      [\n";
+	for (int i = 0; i < tb_attr->rows; i++) {
+		if (i > 0) {
+			ss << ",\n";
+		}
+		ss << "        [";
+		for (int j = 0; j < tb_attr->cols; j++) {
+			if (j > 0) {
+				ss << ", ";
+			}
+
 			string tmp_str = system_data[i * tb_attr->cols + j];
 			if (tmp_str == "&nbsp;")
 				tmp_str = "";
-			addf_exact("\"%s\"", escape_string(tmp_str.c_str()).c_str());
-			if (j < tb_attr->cols - 1)
-				add_exact(", ");
+
+			ss << "\"" << escape_string(tmp_str.c_str()) << "\"";
 		}
-		add_exact("]");
-		if (i < tb_attr->rows - 1)
-			add_exact(",\n");
+		ss << "]";
 	}
-	add_exact("\n      ]");
-	section_empty = false;
+	ss << "\n      ]";
+
+	section.tables.emplace_back(ss.str());
 }

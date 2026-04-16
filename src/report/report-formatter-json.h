@@ -25,9 +25,17 @@
 #define _REPORT_FORMATTER_JSON_H_
 
 #include <string>
+#include <vector>
 #include "report-formatter-base.h"
 
 using namespace std;
+
+struct json_section {
+	string id;
+	string title;
+	vector<string> tables;
+	vector<string> summaries;
+};
 
 class report_formatter_json: public report_formatter_string_base
 {
@@ -48,9 +56,7 @@ public:
 
 private:
 	string escape_string(const char *str);
-	bool first_section;
-	bool in_section;
-	bool section_empty;
+	vector<json_section> sections;
 };
 
 #endif /* _REPORT_FORMATTER_JSON_H_ */
